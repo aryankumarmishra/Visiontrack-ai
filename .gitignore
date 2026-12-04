@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+node_modules/
+dist/
+.visiontrack/
+*.pt
+*.onnx
+*.engine
+*.wasm
+*.sqlite*
+.pytest_cache/
+runs/
+*.zip
