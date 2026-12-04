@@ -17,6 +17,7 @@ if not target.is_file() or hashlib.sha256(target.read_bytes()).hexdigest() != DI
         urllib.request.urlretrieve(URL, temp)
         if hashlib.sha256(temp.read_bytes()).hexdigest() != DIGEST:
             raise ValueError("Model digest does not match the release")
+        temp.chmod(0o644)
         temp.replace(target)
     finally:
         temp.unlink(missing_ok=True)

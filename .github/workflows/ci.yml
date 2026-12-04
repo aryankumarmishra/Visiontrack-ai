@@ -26,3 +26,6 @@ jobs:
           for i in {1..40}; do curl -fsS http://localhost:7860/health && break; sleep 2; done
           curl -fsS -F file=@frontend/public/intersection.jpg http://localhost:7860/api/detect/image | python -c 'import json,sys; assert len(json.load(sys.stdin)["detections"]) >= 4'
           docker stop vt
+      - name: Show container failure
+        if: failure()
+        run: docker logs vt || true

@@ -19,7 +19,7 @@ COPY training training
 COPY models/yolo11n.onnx models/yolo11n.onnx
 COPY frontend/public/intersection.jpg frontend/public/classes.json frontend/public/
 COPY --from=web /source/dist frontend/dist
-RUN useradd --uid 1000 --create-home vision && mkdir -p /data && chown vision /data
+RUN useradd --uid 1000 --create-home vision && mkdir -p /data && chown vision /data && chmod -R a+rX /app
 USER vision
 EXPOSE 7860
 CMD ["sh","-c","exec uvicorn backend.app:app --host 0.0.0.0 --port ${PORT:-7860} --workers 1 --ws-max-size 1048576 --limit-concurrency 32"]
