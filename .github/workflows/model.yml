@@ -1,0 +1,22 @@
+name: Export base model
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r training/requirements.txt
+      - run: python scripts/export_base.py
+      - name: Publish versioned weights outside the source tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd models
+          sha256sum yolo11n.onnx > SHA256SUMS
+          gh release create model-v1 yolo11n.onnx SHA256SUMS --title 'YOLO11n FP32 ONNX' --notes 'AGPL-3.0. Dynamic YOLO11n graph exported from the checksum-verified official checkpoint. See scripts/export_base.py and docs/LICENSES.md.'
