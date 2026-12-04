@@ -1,4 +1,5 @@
 """Install the published FP32 graph without adding large binary weights to Git."""
+
 import hashlib
 import shutil
 import tempfile

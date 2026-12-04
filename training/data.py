@@ -1,4 +1,5 @@
 """Validate YOLO detection archives without trusting their paths or YAML commands."""
+
 import hashlib
 import io
 import math
@@ -23,7 +24,11 @@ def validate_archive(raw: bytes, destination: Path):
         names = spec.get("names")
         if isinstance(names, dict):
             names = [names[i] for i in range(len(names))]
-        if not isinstance(names, list) or not 1 <= len(names) <= 100 or not all(isinstance(x, str) and 0 < len(x) < 64 for x in names):
+        if (
+            not isinstance(names, list)
+            or not 1 <= len(names) <= 100
+            or not all(isinstance(x, str) and 0 < len(x) < 64 for x in names)
+        ):
             raise ValueError("Expected a list of class names")
         counts = {split: 0 for split in SPLITS}
         labels, images, digests = set(), set(), set()
@@ -31,8 +36,16 @@ def validate_archive(raw: bytes, destination: Path):
             if member.filename == "data.yaml":
                 continue
             p = PurePosixPath(member.filename)
-            if len(p.parts) != 3 or p.parts[0] not in ("images", "labels") or p.parts[1] not in SPLITS or ".." in p.parts or "\\" in member.filename:
-                raise ValueError("Use images/{train,val,test} and matching labels directories")
+            if (
+                len(p.parts) != 3
+                or p.parts[0] not in ("images", "labels")
+                or p.parts[1] not in SPLITS
+                or ".." in p.parts
+                or "\\" in member.filename
+            ):
+                raise ValueError(
+                    "Use images/{train,val,test} and matching labels directories"
+                )
             kind, split, name = p.parts
             content = archive.read(member)
             key = (split, p.stem)
@@ -40,7 +53,10 @@ def validate_archive(raw: bytes, destination: Path):
                 if p.suffix.lower() not in (".jpg", ".jpeg", ".png") or key in images:
                     raise ValueError("Invalid or duplicate image name")
                 with Image.open(io.BytesIO(content)) as im:
-                    if im.format not in ("JPEG","PNG") or im.width*im.height > 12_000_000:
+                    if (
+                        im.format not in ("JPEG", "PNG")
+                        or im.width * im.height > 12_000_000
+                    ):
                         raise ValueError("Invalid image format or dimensions")
                     im.verify()
                 digest = hashlib.sha256(content).digest()
@@ -57,14 +73,27 @@ def validate_archive(raw: bytes, destination: Path):
                     parts = row.split()
                     if len(parts) != 5 or not (0 <= int(parts[0]) < len(names)):
                         raise ValueError("Invalid YOLO class or row")
-                    x,y,w,h = map(float, parts[1:])
-                    if not all(math.isfinite(v) for v in (x,y,w,h)) or min(w,h) <= 0 or min(x-w/2,y-h/2) < -1e-5 or max(x+w/2,y+h/2) > 1.00001:
-                        raise ValueError("Box lies outside normalized image coordinates")
+                    x, y, w, h = map(float, parts[1:])
+                    if (
+                        not all(math.isfinite(v) for v in (x, y, w, h))
+                        or min(w, h) <= 0
+                        or min(x - w / 2, y - h / 2) < -1e-5
+                        or max(x + w / 2, y + h / 2) > 1.00001
+                    ):
+                        raise ValueError(
+                            "Box lies outside normalized image coordinates"
+                        )
             target = destination.joinpath(*p.parts)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content)
         if images != labels or not all(counts.values()):
-            raise ValueError("Each split needs images and corresponding labels, including empty negative labels")
-        spec = {"path": str(destination.resolve()), **{s: "images/"+s for s in SPLITS}, "names": names}
-        (destination/"data.yaml").write_text(yaml.safe_dump(spec))
+            raise ValueError(
+                "Each split needs images and corresponding labels, including empty negative labels"
+            )
+        spec = {
+            "path": str(destination.resolve()),
+            **{s: "images/" + s for s in SPLITS},
+            "names": names,
+        }
+        (destination / "data.yaml").write_text(yaml.safe_dump(spec))
         return counts

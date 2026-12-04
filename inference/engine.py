@@ -1,4 +1,5 @@
 """YOLO11 raw-head ONNX execution, shared letterboxing and class-aware NMS."""
+
 import ast
 import os
 import threading
@@ -26,10 +27,19 @@ def prepare(image: np.ndarray, size: int, half: bool = False):
     rw, rh = max(1, round(w * scale)), max(1, round(h * scale))
     left, top = (size - rw) // 2, (size - rh) // 2
     padded = np.full((size, size, 3), 114, np.uint8)
-    padded[top:top + rh, left:left + rw] = (cv2.resize(image, (rw, rh)) if cv2 is not None else
-                                                np.asarray(Image.fromarray(image).resize((rw, rh), Image.Resampling.BILINEAR)))
+    padded[top : top + rh, left : left + rw] = (
+        cv2.resize(image, (rw, rh))
+        if cv2 is not None
+        else np.asarray(
+            Image.fromarray(image).resize((rw, rh), Image.Resampling.BILINEAR)
+        )
+    )
     blob = padded[:, :, ::-1].transpose(2, 0, 1)[None]
-    return np.ascontiguousarray(blob, dtype=np.float16 if half else np.float32) / 255, (left, top, scale)
+    return np.ascontiguousarray(blob, dtype=np.float16 if half else np.float32) / 255, (
+        left,
+        top,
+        scale,
+    )
 
 
 def nms_numpy(boxes, scores, classes, threshold):
@@ -42,9 +52,15 @@ def nms_numpy(boxes, scores, classes, threshold):
         best = order[0]
         chosen.append(best)
         rest = order[1:]
-        edges = np.maximum(0, np.minimum(xy[best, 2:], xy[rest, 2:]) - np.maximum(xy[best, :2], xy[rest, :2]))
+        edges = np.maximum(
+            0,
+            np.minimum(xy[best, 2:], xy[rest, 2:])
+            - np.maximum(xy[best, :2], xy[rest, :2]),
+        )
         intersection = edges[:, 0] * edges[:, 1]
-        overlap = intersection / np.maximum(areas[best] + areas[rest] - intersection, 1e-9)
+        overlap = intersection / np.maximum(
+            areas[best] + areas[rest] - intersection, 1e-9
+        )
         order = rest[(classes[rest] != classes[best]) | (overlap <= threshold)]
     return chosen
 
@@ -59,16 +75,31 @@ def decode(raw, geometry, shape, names, confidence, iou):
         return []
     left, top, scale = geometry
     boxes[:, :2] -= boxes[:, 2:] / 2
-    chosen = (cv2.dnn.NMSBoxesBatched(boxes.tolist(), scores.tolist(), classes.tolist(), confidence - 1e-6, iou)
-              if cv2 is not None else nms_numpy(boxes, scores, classes, iou))
+    chosen = (
+        cv2.dnn.NMSBoxesBatched(
+            boxes.tolist(), scores.tolist(), classes.tolist(), confidence - 1e-6, iou
+        )
+        if cv2 is not None
+        else nms_numpy(boxes, scores, classes, iou)
+    )
     h, w = shape[:2]
     detections = []
     for idx in np.asarray(chosen).flatten()[:200]:
         x, y, bw, bh = boxes[idx]
-        xyxy = (np.array([x - left, y - top, x + bw - left, y + bh - top]) / scale / [w, h, w, h]).clip(0, 1)
+        xyxy = (
+            np.array([x - left, y - top, x + bw - left, y + bh - top])
+            / scale
+            / [w, h, w, h]
+        ).clip(0, 1)
         if xyxy[2] > xyxy[0] and xyxy[3] > xyxy[1]:
-            detections.append({"class_id": int(classes[idx]), "label": names[int(classes[idx])],
-                               "score": round(float(scores[idx]), 4), "box": xyxy.round(5).tolist()})
+            detections.append(
+                {
+                    "class_id": int(classes[idx]),
+                    "label": names[int(classes[idx])],
+                    "score": round(float(scores[idx]), 4),
+                    "box": xyxy.round(5).tolist(),
+                }
+            )
     return detections
 
 
@@ -80,9 +111,19 @@ class Detector:
         available = ort.get_available_providers()
         preferred = provider or os.getenv("ORT_PROVIDER", "auto")
         if preferred == "auto":
-            preferred = "CUDAExecutionProvider" if "CUDAExecutionProvider" in available else "CPUExecutionProvider"
-        providers = [p for p in dict.fromkeys([preferred, "CPUExecutionProvider"]) if p in available]
-        self.session = ort.InferenceSession(str(path), sess_options=options, providers=providers)
+            preferred = (
+                "CUDAExecutionProvider"
+                if "CUDAExecutionProvider" in available
+                else "CPUExecutionProvider"
+            )
+        providers = [
+            p
+            for p in dict.fromkeys([preferred, "CPUExecutionProvider"])
+            if p in available
+        ]
+        self.session = ort.InferenceSession(
+            str(path), sess_options=options, providers=providers
+        )
         self.provider = self.session.get_providers()[0]
         if provider and self.provider != provider:
             raise RuntimeError(f"{provider} unavailable")
@@ -90,7 +131,9 @@ class Detector:
         self.input_name = inp.name
         self.half = inp.type == "tensor(float16)"
         self.fixed_size = inp.shape[2] if isinstance(inp.shape[2], int) else None
-        self.names = ast.literal_eval(self.session.get_modelmeta().custom_metadata_map["names"])
+        self.names = ast.literal_eval(
+            self.session.get_modelmeta().custom_metadata_map["names"]
+        )
         self.run(np.zeros((64, 64, 3), np.uint8), self.fixed_size or 320, 0.5, 0.5)
 
     def run(self, image, size=640, confidence=0.35, iou=0.45):
@@ -100,9 +143,14 @@ class Detector:
         output = self.session.run(None, {self.input_name: blob})[0]
         inferred = time.perf_counter()
         boxes = decode(output, transform, image.shape, self.names, confidence, iou)
-        return {"detections": boxes, "inference_ms": round((inferred - ready) * 1000, 2),
-                "processing_ms": round((time.perf_counter() - start) * 1000, 2), "provider": self.provider,
-                "width": image.shape[1], "height": image.shape[0]}
+        return {
+            "detections": boxes,
+            "inference_ms": round((inferred - ready) * 1000, 2),
+            "processing_ms": round((time.perf_counter() - start) * 1000, 2),
+            "provider": self.provider,
+            "width": image.shape[1],
+            "height": image.shape[0],
+        }
 
 
 _models, _lock = {}, threading.Lock()
