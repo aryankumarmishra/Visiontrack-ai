@@ -1,0 +1,83 @@
+{
+  "size": 640,
+  "repeats": 20,
+  "warmup": 3,
+  "threads": 2,
+  "precision": "FP32",
+  "machine": "x86_64",
+  "input": "intersection.jpg",
+  "rows": [
+    {
+      "engine": "ONNX CPU",
+      "model_mib": 10.07,
+      "fps": 14.57,
+      "inference_ms": 64.81,
+      "p50_ms": 60.77,
+      "p95_ms": 84.66,
+      "end_to_end_ms": 68.62,
+      "process_cpu_percent": 198.9,
+      "rss_mib": 174.1,
+      "samples_ms": [
+        83.93,
+        62.14,
+        57.97,
+        64.67,
+        60.96,
+        61.06,
+        65.24,
+        58.64,
+        57.99,
+        60.98,
+        59.22,
+        68.89,
+        98.67,
+        60.57,
+        60.52,
+        58.44,
+        57.79,
+        59.79,
+        58.85,
+        79.83
+      ]
+    },
+    {
+      "engine": "PyTorch CPU",
+      "model_mib": 5.35,
+      "fps": 10.96,
+      "inference_ms": 88.6,
+      "p50_ms": 89.13,
+      "p95_ms": 100.99,
+      "end_to_end_ms": 91.24,
+      "process_cpu_percent": 197.8,
+      "rss_mib": 427.2,
+      "samples_ms": [
+        91.84,
+        92.41,
+        99.9,
+        91.02,
+        84.22,
+        97.18,
+        121.74,
+        85.36,
+        75.11,
+        74.93,
+        99.56,
+        79.95,
+        90.02,
+        74.93,
+        78.59,
+        77.07,
+        96.74,
+        82.9,
+        90.4,
+        88.24
+      ]
+    }
+  ],
+  "skipped": {
+    "CUDAExecutionProvider": "Runtime provider unavailable",
+    "TensorrtExecutionProvider": "Runtime provider unavailable",
+    "PyTorch CUDA": "CUDA device unavailable"
+  },
+  "timestamp": 1796350113.8649487
+}
