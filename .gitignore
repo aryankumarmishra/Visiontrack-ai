@@ -13,3 +13,4 @@ dist/
 .pytest_cache/
 runs/
 *.zip
+!frontend/public/surface-sample.zip

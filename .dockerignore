@@ -1,0 +1,11 @@
+.git
+.visiontrack
+.env
+frontend/node_modules
+frontend/dist
+.venv
+**/__pycache__
+.pytest_cache
+runs
+models/*.pt
+docs/screenshots

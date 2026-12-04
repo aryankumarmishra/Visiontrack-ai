@@ -1,0 +1,11 @@
+fastapi==0.116.1
+uvicorn[standard]==0.35.0
+python-multipart==0.0.22
+onnxruntime==1.22.1
+opencv-python==4.11.0.86
+numpy==2.2.6
+Pillow>=11.3,<14
+psutil==7.0.0
+scipy==1.15.3
+PyYAML==6.0.2
+supervision==0.26.1

@@ -1,0 +1,28 @@
+name: Verify and build VisionTrack
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: frontend/package-lock.json}
+      - run: python scripts/fetch_model.py
+      - run: pip install -r requirements.txt -r tests/requirements.txt
+      - run: python -m pytest -q
+      - run: npm ci --prefix frontend && npm run build --prefix frontend
+      - run: docker build -t visiontrack:ci .
+      - name: Verify container and uploaded-image inference
+        run: |
+          docker run -d --name vt -p 127.0.0.1:7860:7860 visiontrack:ci
+          for i in {1..40}; do curl -fsS http://localhost:7860/health && break; sleep 2; done
+          curl -fsS -F file=@frontend/public/intersection.jpg http://localhost:7860/api/detect/image | python -c 'import json,sys; assert len(json.load(sys.stdin)["detections"]) >= 4'
+          docker stop vt

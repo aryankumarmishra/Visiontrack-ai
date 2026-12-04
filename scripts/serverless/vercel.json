@@ -1,0 +1,1 @@
+{"functions":{"api/index.py":{"includeFiles":"{models/**,inference/**}","maxDuration":30}}}

@@ -1,0 +1,1 @@
+Run python scripts/export_base.py to fetch and verify the official YOLO11n checkpoint and export the dynamic FP32 ONNX graph. Generated weights stay outside Git. Set MODEL_PATH or DEFECT_MODEL to a trusted local ONNX artifact. The custom graph must use Ultralytics raw detection output and include class names in its metadata.
